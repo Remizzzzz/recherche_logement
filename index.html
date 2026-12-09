@@ -175,6 +175,7 @@ footer{margin-top:28px;color:var(--ink-3);font-size:12.5px;max-width:70ch}
     <h1>Veille logement Paris</h1>
     <p class="updated" id="updated"></p>
     <p class="sync" id="sync">Statuts enregistrés dans ce navigateur.</p>
+    <p class="sync" id="meBox" hidden><label>Vous êtes <input id="me" maxlength="20" placeholder="votre prénom" style="font:inherit;font-size:13px;color:var(--ink);background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:2px 6px;width:9em"></label></p>
   </div>
   <div class="sources" id="sources" aria-label="Sites consultés"></div>
 </header>
@@ -219,9 +220,10 @@ footer{margin-top:28px;color:var(--ink-3);font-size:12.5px;max-width:70ch}
   <ul id="excluded"></ul>
 </details>
 
-<footer>Ne jamais payer avant une visite (réelle, ou 3D via la plateforme officielle) et la signature du bail. Aucun site sérieux ne fait payer pour candidater. Les statuts sont partagés entre les personnes qui ont accès à la page.</footer>
+<footer>Ne jamais payer avant une visite (réelle, ou 3D via la plateforme officielle) et la signature du bail. Aucun site sérieux ne fait payer pour candidater. Les statuts sont partagés entre les personnes qui ont le lien.</footer>
 </div>
 
+<script src="config.js"></script>
 <script>
 (function(){
   let D = JSON.parse(document.getElementById('data').textContent);
@@ -339,41 +341,44 @@ footer{margin-top:28px;color:var(--ink-3);font-size:12.5px;max-width:70ch}
   let who = {}, shared = null;
   counts(); render();
 
-  // Partage : données du jour et statuts via la base de la page
-  (async () => {
-    let db = null, user = null;
-    try { db = await claude.use('db'); user = await claude.use('user'); } catch (e) {}
-    if (!db) return;
-    const sync = document.getElementById('sync');
-    sync.textContent = 'Statuts partagés avec les personnes qui ont accès à la page.';
-    const me = user ? await user.id().catch(() => null) : null;
-    db.doc('veille/current').onSnapshot(snap => {
-      if (!snap.exists) return;
-      const d = snap.data();
-      if (d && Array.isArray(d.listings)) {
-        D = JSON.parse(JSON.stringify(d));
-        target = new Date((D.target || '2027-01-15') + 'T00:00:00');
-        head(); counts(); render();
-      }
-    }, () => {});
-    db.collection('status').onSnapshot(async q => {
-      const st = {}, by = {};
-      q.docs.forEach(x => { const v = x.data(); if (v && v.s) { st[x.id] = v.s; if (v.by) by[x.id] = v.by; } });
-      status = st; save();
-      const ids = [...new Set(Object.values(by))];
-      let ps = {};
-      try { if (user && ids.length) ps = await user.profiles(ids); } catch (e) {}
-      who = {};
-      Object.entries(by).forEach(([k, uid]) => { const n = (ps[uid] && ps[uid].name) || ''; who[k] = n ? 'par ' + n : ''; });
-      render();
-    }, () => {});
+  // Partage des statuts via Supabase (config.js), sinon navigateur seul
+  const CFG = window.VEILLE_CONFIG || {};
+  const sync = document.getElementById('sync');
+  const meInput = document.getElementById('me');
+  let me = '';
+  try { me = localStorage.getItem('veille-moi') || ''; } catch (e) {}
+  meInput.value = me;
+  meInput.addEventListener('change', () => { me = meInput.value.trim(); try { localStorage.setItem('veille-moi', me); } catch (e) {} });
+
+  if (CFG.supabaseUrl && CFG.supabaseKey) {
+    const base = CFG.supabaseUrl.replace(/\/+$/, '') + '/rest/v1/statuts';
+    const H = {'apikey': CFG.supabaseKey, 'Content-Type': 'application/json'};
+    if (/^eyJ/.test(CFG.supabaseKey)) H['Authorization'] = 'Bearer ' + CFG.supabaseKey;
+    document.getElementById('meBox').hidden = false;
+    async function pull(){
+      try {
+        const r = await fetch(base + '?select=id,statut,par', {headers: H});
+        if (!r.ok) throw new Error(r.status);
+        const rows = await r.json();
+        const st = {}, w = {};
+        rows.forEach(x => { if (x.statut) { st[x.id] = x.statut; if (x.par) w[x.id] = 'par ' + x.par; } });
+        status = st; who = w; save(); render();
+        sync.textContent = 'Statuts partagés · synchronisés à ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+      } catch (e) { sync.textContent = 'Partage indisponible pour le moment : statuts gardés dans ce navigateur.'; }
+    }
     shared = async (id, v) => {
       try {
-        const ref = db.doc('status/' + id);
-        if (v) await ref.set({ s: v, by: me, at: Date.now() }); else await ref.delete();
-      } catch (e) { sync.textContent = 'Statut non partagé (droits en lecture seule) : gardé dans ce navigateur.'; }
+        const r = v
+          ? await fetch(base, {method:'POST', headers: {...H, 'Prefer':'resolution=merge-duplicates'}, body: JSON.stringify({id, statut: v, par: me || null, maj: new Date().toISOString()})})
+          : await fetch(base + '?id=eq.' + encodeURIComponent(id), {method:'DELETE', headers: H});
+        if (!r.ok) throw new Error(r.status);
+        if (v && me) { who[id] = 'par ' + me; render(); }
+      } catch (e) { sync.textContent = 'Statut non partagé (erreur réseau) : gardé dans ce navigateur.'; }
     };
-  })();
+    pull();
+    setInterval(pull, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+  }
 })();
 </script>
 </body>
