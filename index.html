@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veille logement Paris</title>
+<meta name="claude:search" content="Liste classée d'annonces de location à Paris (9e, 10e, 18e, 19e) pour une recherche à deux, mise à jour chaque jour. On filtre et trie les annonces, on voit le prix pour deux et l'écart à la date d'entrée voulue, et on marque chaque annonce (à contacter, contacté, visite, écarté), statut partagé entre les colocataires. Page claire en liste de cartes, style tableau de suivi.">
+<style>
+:root{
+  --bg:#f6f5f1; --surface:#ffffff; --sunk:#efede7; --ink:#1b1d21; --ink-2:#4a4f58; --ink-3:#6b707a;
+  --line:#e2dfd7; --line-2:#d3cfc4;
+  --accent:#1f4f8f; --accent-ink:#ffffff; --accent-soft:#e3ebf6;
+  --ok:#1d6b45; --ok-soft:#dcefe3; --warn:#8a5300; --warn-soft:#f7ead2; --bad:#a3302a; --bad-soft:#f6dedb;
+  --new:#6a3fb0; --new-soft:#ece3f8;
+  --radius:10px; --shadow:0 1px 2px rgba(20,22,26,.06),0 4px 12px rgba(20,22,26,.05);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#121417; --surface:#1a1d21; --sunk:#16181c; --ink:#eceef1; --ink-2:#b9bec7; --ink-3:#8e939c;
+  --line:#2a2e34; --line-2:#363b42;
+  --accent:#7fa8e6; --accent-ink:#0e1420; --accent-soft:#1d2a3d;
+  --ok:#6fcf9b; --ok-soft:#173326; --warn:#e8b25a; --warn-soft:#3a2c14; --bad:#ef8c84; --bad-soft:#3b1d1b;
+  --new:#b99af0; --new-soft:#2b2140;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 12px rgba(0,0,0,.25);
+}}
+:root[data-theme=dark]{
+  --bg:#121417; --surface:#1a1d21; --sunk:#16181c; --ink:#eceef1; --ink-2:#b9bec7; --ink-3:#8e939c;
+  --line:#2a2e34; --line-2:#363b42;
+  --accent:#7fa8e6; --accent-ink:#0e1420; --accent-soft:#1d2a3d;
+  --ok:#6fcf9b; --ok-soft:#173326; --warn:#e8b25a; --warn-soft:#3a2c14; --bad:#ef8c84; --bad-soft:#3b1d1b;
+  --new:#b99af0; --new-soft:#2b2140;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 12px rgba(0,0,0,.25);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+::selection{background:var(--accent);color:var(--accent-ink)}
+a{color:var(--accent);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.wrap{max-width:980px;margin:0 auto;padding:28px 16px 64px}
+
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 24px;margin-bottom:18px}
+h1{font-size:24px;line-height:1.2;margin:0;letter-spacing:-.01em}
+.updated{color:var(--ink-2);font-size:14px;margin:4px 0 0}
+.sources{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}
+.src{border:1px solid var(--line-2);border-radius:999px;padding:2px 9px;color:var(--ink-2);background:var(--surface)}
+.src.off{color:var(--bad);border-color:var(--bad);background:var(--bad-soft)}
+
+details.crit{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:16px}
+details.crit summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:14px}
+details.crit .body{padding:0 14px 12px;color:var(--ink-2);font-size:14px}
+details.crit ul{margin:4px 0 0;padding-left:18px}
+
+.toolbar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{font:inherit;font-size:13.5px;border:0;background:transparent;color:var(--ink-2);padding:5px 11px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-weight:600}
+.seg .n{color:var(--ink-3);font-weight:400;margin-left:4px}
+.tool{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-2)}
+select{font:inherit;font-size:13.5px;color:var(--ink);background:var(--surface);border:1px solid var(--line-2);border-radius:7px;padding:4px 8px}
+.toggle{margin-left:auto}
+.toggle input{accent-color:var(--accent)}
+
+.list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 14px;padding:14px 16px;transition:opacity .2s}
+.row.dim{opacity:.55}
+.rank{font-size:20px;font-weight:700;color:var(--ink-3);line-height:1.2;text-align:center;padding-top:1px}
+.row:first-child .rank,.row.top3 .rank{color:var(--accent)}
+.main{min-width:0}
+.where{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.where a{font-weight:600;font-size:16px;color:var(--ink);text-decoration:none}
+.where a:hover{color:var(--accent);text-decoration:underline}
+.arr{font-size:12.5px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:5px;padding:0 6px}
+.facts{color:var(--ink-2);font-size:13.5px;margin:2px 0 0}
+.why{margin:8px 0 0;font-size:14px;color:var(--ink);max-width:68ch}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tag{font-size:12px;font-weight:500;border-radius:5px;padding:1px 7px;background:var(--sunk);color:var(--ink-2)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.new{background:var(--new-soft);color:var(--new);font-weight:600}
+
+.side{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:150px}
+.total{font-size:20px;font-weight:700;letter-spacing:-.01em;line-height:1.1}
+.total small{display:block;font-size:12px;font-weight:400;color:var(--ink-3);letter-spacing:0}
+.split{font-size:12.5px;color:var(--ink-2)}
+.split.over{color:var(--warn)}
+.dispo{font-size:12.5px;font-weight:600;border-radius:5px;padding:1px 7px}
+.dispo.good{background:var(--ok-soft);color:var(--ok)}
+.dispo.near{background:var(--warn-soft);color:var(--warn)}
+.dispo.far{background:var(--bad-soft);color:var(--bad)}
+.status{font-size:13px}
+.who{font-size:11.5px;color:var(--ink-3)}
+.sync{font-size:12.5px;color:var(--ink-3);margin:6px 0 0}
+.status[data-s="contacte"]{border-color:var(--accent);color:var(--accent)}
+.status[data-s="visite"]{border-color:var(--ok);color:var(--ok)}
+.status[data-s="ecarte"]{color:var(--ink-3)}
+.open{font-size:13px;font-weight:600;text-decoration:none;border:1px solid var(--line-2);border-radius:7px;padding:4px 10px;color:var(--ink);background:var(--surface);transition:border-color .15s,background .15s}
+.open:hover{border-color:var(--accent);background:var(--accent-soft)}
+
+.empty{background:var(--surface);border:1px dashed var(--line-2);border-radius:var(--radius);padding:24px;text-align:center;color:var(--ink-2)}
+.banner{background:var(--bad-soft);color:var(--bad);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;font-size:14px}
+
+details.out{margin-top:28px;border-top:1px solid var(--line);padding-top:14px}
+details.out summary{cursor:pointer;font-weight:600;font-size:15px}
+details.out ul{margin:10px 0 0;padding-left:18px;color:var(--ink-2);font-size:14px}
+details.out li{margin-bottom:6px}
+footer{margin-top:28px;color:var(--ink-3);font-size:12.5px;max-width:70ch}
+
+@media (max-width:640px){
+  .row{grid-template-columns:28px minmax(0,1fr);padding:12px}
+  .rank{font-size:17px}
+  .side{grid-column:2;align-items:flex-start;text-align:left;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:8px;min-width:0}
+  .total{font-size:18px}
+  .toggle{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!--
+  DONNÉES DU JOUR : la tâche quotidienne remplace uniquement le contenu de <script id="data">.
+  type : "coloc2" (coloc à deux) | "appart" (appartement entier) | "colocN" (coloc avec 2 places libres)
+  prix : pour "appart" = loyer total ; pour les colocs = prix d'UNE chambre (le total pour deux est calculé)
+  dispo : "AAAA-MM-JJ", "now" (immédiate) ou null (inconnue)
+  meuble : true | false | null
+-->
+<script id="data" type="application/json">
+{
+  "updated": "2026-12-09",
+  "target": "2027-01-15",
+  "sources": [
+    {"name":"SeLoger","ok":true},{"name":"La Carte des Colocs","ok":true},{"name":"Studapart","ok":true},
+    {"name":"Rentola","ok":true},{"name":"PAP","ok":true},{"name":"Manda","ok":true}
+  ],
+  "banner": null,
+  "listings": [
+    {"id":"pap-r466302503","rank":1,"new":true,"type":"appart","arr":18,"where":"Rue Affre, Château Rouge","url":"https://www.pap.fr/annonces/appartement-paris-18e-75018-r466302503","site":"PAP","by":"Particulier","prix":1600,"cc":true,"surface":48,"chambres":2,"meuble":true,"dispo":"2027-01-01",
+     "why":"La seule annonce dont la date colle vraiment, meublée, traversante, rue calme. Particulier : pas de frais d'agence. Dossier via DossierFacile.",
+     "pros":["Sans frais d'agence"],"cons":["Revenus ×3 demandés (garant ou Visale)"]},
+    {"id":"seloger-26APQ7R87BSU","rank":2,"new":true,"type":"colocN","arr":19,"where":"Rue Haxo, Porte des Lilas","url":"https://www.seloger.com/annonce/location/ile-de-france/paris-75/paris-75000/26APQ7R87BSU","site":"SeLoger","by":"Agence","prix":820,"cc":true,"surface":115,"chambres":6,"libres":2,"meuble":true,"dispo":"now",
+     "why":"Deux chambres libres ensemble sous 900 €, chacune avec sa salle d'eau, appartement refait en 2022. Métro 11 et tram 3b.",
+     "pros":["Salle d'eau privée"],"cons":["Coloc de 6"]},
+    {"id":"manda-vellefaux-47","rank":3,"new":true,"type":"appart","arr":10,"where":"Av. Claude-Vellefaux, Hôpital Saint-Louis","url":"https://www.manda.fr/location-immobiliere/location-avenue-claude-vellefaux-75010-paris-t3-meuble-05-avenue-claude-vellefaux-75010-paris-france-meublee-47","site":"Manda","by":"","prix":1509,"cc":true,"surface":47,"chambres":2,"meuble":true,"dispo":"2026-12-01",
+     "why":"Le mieux placé (canal Saint-Martin), meublé, dans le budget, agence fiable. Visite virtuelle 3D uniquement, dossier sur manda.fr.",
+     "pros":["Très bien placé"],"cons":["Pas de visite sur place"]},
+    {"id":"rentola-p2f02b0","rank":4,"new":true,"type":"appart","arr":18,"where":"Rue Boucry, Marx Dormoy","url":"https://rentola.fr/listings/appartement-de-67-m-a-paris-p2f02b0","site":"Rentola","by":"Bailleur","prix":1235,"cc":false,"surface":67,"chambres":2,"meuble":false,"dispo":null,
+     "why":"Le plus grand pour le prix, sous le plafond de 1 400 € pour un vide. Gardien et cave. Loyer +1,15 % au 1er janvier.",
+     "pros":["Sans frais d'agence"],"cons":["Rez-de-chaussée","Ne pas payer l'abonnement Rentola"]},
+    {"id":"seloger-261IRYZT5SJR","rank":5,"new":true,"type":"colocN","arr":19,"where":"7 av. de la Porte des Lilas","url":"https://www.seloger.com/annonce/location/ile-de-france/paris-75/paris-75000/261IRYZT5SJR","site":"SeLoger","by":"Agence","prix":880,"cc":true,"surface":72,"chambres":4,"libres":2,"meuble":true,"dispo":"2026-12-22",
+     "why":"Deux chambres libres en même temps, baux individuels, sous 900 €. Chambres petites (9 m²).",
+     "pros":[],"cons":["Chambres de 9 m²"]},
+    {"id":"seloger-263DE73LVMM5","rank":6,"new":true,"type":"colocN","arr":18,"where":"Chapelle International","url":"https://www.seloger.com/annonce/location/ile-de-france/paris-75/paris-75000/263DE73LVMM5","site":"SeLoger","by":"Agence","prix":895,"cc":true,"surface":79,"chambres":5,"libres":2,"meuble":true,"dispo":"2026-12-20",
+     "why":"Neuf, terrasse vue Montmartre, ménage et linge inclus. Au plafond de 900 € pour chacun, quartier encore en chantier.",
+     "pros":["Services hôteliers"],"cons":[]},
+    {"id":"seloger-267REEAJZT5M","rank":7,"new":true,"type":"coloc2","arr":19,"where":"Rue de Tanger, Flandre-Aubervilliers","url":"https://www.seloger.com/annonce/location/ile-de-france/paris-75/paris-75000/267REEAJZT5M","site":"SeLoger","by":"Agence","prix":1297,"cc":true,"surface":27,"chambres":2,"meuble":true,"dispo":"2026-12-26","total":true,
+     "why":"Appartement entier pour vous deux à bon prix, mais 27 m² à deux, c'est très serré.",
+     "pros":[],"cons":["Très petit"]},
+    {"id":"studapart-cb26ae7c","rank":8,"new":true,"type":"colocN","arr":19,"where":"Pont de Flandre (Colivys)","url":"https://www.studapart.com/fr/logement-Paris/Logement-en-colocation-pour-6-personnes-de-99m2/property/cb26ae7c-4f06-440c-a01b-89c80d82652f","site":"Studapart","by":"Colivys","prix":920,"cc":true,"surface":99,"chambres":6,"libres":3,"meuble":true,"dispo":"2027-01-09",
+     "why":"Une chambre libre le 9 janvier, d'autres en décembre, de 870 à 930 €. Deux chambres ensemble dépassent 900 € pour l'une. La chambre à 750 € n'est libre qu'en juin.",
+     "pros":[],"cons":["Au-dessus du budget"]}
+  ],
+  "excluded": [
+    "Annonces « Exclusivité GO HOME » (abonnement payant pour candidater, nombreux signalements d'annonces fictives) : 18e La Chapelle 1 120 €, 9e Trudaine 1 375 €, 18e rue Marcadet 1 660 €, 19e Danube 1 600 €.",
+    "204 rue de Crimée (Studapart) : une seule chambre libre en février, les autres en juin.",
+    "Appartements vides au-dessus de 1 400 € : 18e 41,9 m² à 1 440 €, 18e rue de la Chapelle à 1 476 €.",
+    "La Fourche, av. de Saint-Ouen (coloc à deux) : annonce retirée, probablement louée."
+  ]
+}
+</script>
+
+<header>
+  <div>
+    <h1>Veille logement Paris</h1>
+    <p class="updated" id="updated"></p>
+    <p class="sync" id="sync">Statuts enregistrés dans ce navigateur.</p>
+  </div>
+  <div class="sources" id="sources" aria-label="Sites consultés"></div>
+</header>
+
+<div id="banner"></div>
+
+<details class="crit">
+  <summary>Critères de recherche</summary>
+  <div class="body">
+    <ul>
+      <li>À deux, entrée vers mi-janvier 2027, Paris 9e, 10e, 18e, 19e.</li>
+      <li>Colocation à deux de préférence : une chambre ≤ 700 €, l'autre ≤ 900 € (1 600 € pour deux).</li>
+      <li>Appartement entier de 2 chambres : meublé ≤ 1 700 €, vide ≤ 1 400 € s'il est bien placé.</li>
+      <li>Colocation plus grande avec 2 chambres libres ensemble, ≤ 900 € par chambre.</li>
+      <li>Exclus : GoHome et toute annonce qui fait payer pour candidater.</li>
+    </ul>
+  </div>
+</details>
+
+<div class="toolbar" role="toolbar" aria-label="Filtrer et trier">
+  <div class="seg" id="filters">
+    <button data-f="all" aria-pressed="true">Tout<span class="n"></span></button>
+    <button data-f="appart" aria-pressed="false">Appart<span class="n"></span></button>
+    <button data-f="coloc" aria-pressed="false">Colocation<span class="n"></span></button>
+    <button data-f="new" aria-pressed="false">Nouveaux<span class="n"></span></button>
+  </div>
+  <label class="tool">Trier
+    <select id="sort">
+      <option value="rank">Classement</option>
+      <option value="price">Prix pour deux</option>
+      <option value="dispo">Date de dispo</option>
+      <option value="surface">Surface</option>
+    </select>
+  </label>
+  <label class="tool toggle"><input type="checkbox" id="hide"> Masquer les écartés</label>
+</div>
+
+<div class="list" id="list"></div>
+
+<details class="out" id="out">
+  <summary>Annonces écartées</summary>
+  <ul id="excluded"></ul>
+</details>
+
+<footer>Ne jamais payer avant une visite (réelle, ou 3D via la plateforme officielle) et la signature du bail. Aucun site sérieux ne fait payer pour candidater. Les statuts sont partagés entre les personnes qui ont accès à la page.</footer>
+</div>
+
+<script>
+(function(){
+  let D = JSON.parse(document.getElementById('data').textContent);
+  let target = new Date(D.target + 'T00:00:00');
+  const fmtDate = s => new Date(s + 'T00:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  const eur = n => n.toLocaleString('fr-FR') + ' €';
+  const KEY = 'veille-logement-status';
+  let status = {};
+  try { status = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(status)); } catch(e) {} };
+
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safeUrl = u => /^https:\/\//.test(u || '') ? u : '#';
+  function head(){
+    document.getElementById('updated').textContent = 'Mis à jour le ' +
+      new Date(D.updated + 'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}) +
+      ' · ' + D.listings.length + ' annonces retenues';
+    document.getElementById('sources').innerHTML = (D.sources||[]).map(s =>
+      `<span class="src${s.ok ? '' : ' off'}" title="${s.ok ? 'Consulté' : 'Inaccessible aujourd\u2019hui'}">${esc(s.name)}${s.ok ? '' : ' (indisponible)'}</span>`).join('');
+    document.getElementById('banner').innerHTML = D.banner ? `<div class="banner" role="status">${esc(D.banner)}</div>` : '';
+    document.getElementById('excluded').innerHTML = (D.excluded || []).map(x => `<li>${esc(x)}</li>`).join('');
+  }
+  head();
+
+  // Calculs
+  const forTwo = l => (l.type === 'appart' || l.total) ? l.prix : l.prix * 2;
+  const typeLabel = l => l.type === 'appart' ? 'Appartement entier' : l.type === 'coloc2' ? 'Colocation à deux' : `Coloc de ${l.chambres}, ${l.libres || 2} chambres libres`;
+  function dispoInfo(l){
+    if (l.dispo === null || l.dispo === undefined) return {cls:'near', txt:'Date inconnue', days:9999};
+    const d = l.dispo === 'now' ? new Date(D.updated + 'T00:00:00') : new Date(l.dispo + 'T00:00:00');
+    const days = Math.round((d - target) / 864e5);
+    const when = l.dispo === 'now' ? 'Libre maintenant' : 'Libre le ' + fmtDate(l.dispo);
+    let cls = 'good', note = '';
+    if (days < -21) { cls = 'far'; note = ` · ${Math.round(-days/7)} sem. avant`; }
+    else if (days < -5) { cls = 'near'; note = ` · ${Math.round(-days/7)} sem. avant`; }
+    else if (days > 21) { cls = 'near'; note = ' · tard'; }
+    return {cls, txt: when + note, days};
+  }
+  function split(l){
+    if (l.type === 'appart' || l.total) {
+      const t = l.prix;
+      return {txt: `soit ${eur(Math.round(t/2))} chacun`, over: (l.meuble === false ? t > 1400 : t > 1700)};
+    }
+    return {txt: `${eur(l.prix)} la chambre`, over: l.prix > 900};
+  }
+
+  // Rendu
+  const list = document.getElementById('list');
+  const STATUS = [['','À voir'],['contacter','À contacter'],['contacte','Contacté'],['visite','Visite prévue'],['ecarte','Écarté']];
+  let filter = 'all', sortBy = 'rank';
+  const hide = document.getElementById('hide');
+
+  function matches(l){
+    if (filter === 'appart') return l.type === 'appart';
+    if (filter === 'coloc') return l.type !== 'appart';
+    if (filter === 'new') return !!l.new;
+    return true;
+  }
+  function counts(){
+    const c = {all:D.listings.length, appart:0, coloc:0, new:0};
+    D.listings.forEach(l => { if (l.type === 'appart') c.appart++; else c.coloc++; if (l.new) c.new++; });
+    document.querySelectorAll('#filters button').forEach(b => b.querySelector('.n').textContent = c[b.dataset.f]);
+  }
+  function render(){
+    let items = D.listings.filter(matches);
+    if (hide.checked) items = items.filter(l => status[l.id] !== 'ecarte');
+    const key = {rank: l => l.rank, price: forTwo, dispo: l => dispoInfo(l).days, surface: l => -(l.surface || 0)}[sortBy];
+    items.sort((a,b) => key(a) - key(b) || a.rank - b.rank);
+    if (!items.length) { list.innerHTML = '<div class="empty">Aucune annonce pour ce filtre.</div>'; return; }
+    list.innerHTML = items.map(l => {
+      const di = dispoInfo(l), sp = split(l), s = status[l.id] || '', w = who[l.id] || '';
+      const meuble = l.meuble === true ? 'meublé' : l.meuble === false ? 'vide' : 'meublé ?';
+      const tags = [
+        l.new ? '<span class="tag new">Nouveau</span>' : '',
+        ...(l.pros || []).map(p => `<span class="tag ok">${esc(p)}</span>`),
+        ...(l.cons || []).map(c => `<span class="tag warn">${esc(c)}</span>`)
+      ].join('');
+      return `<article class="row${l.rank <= 3 ? ' top3' : ''}${s === 'ecarte' ? ' dim' : ''}" data-id="${esc(l.id)}">
+        <div class="rank" aria-label="Rang ${l.rank}">${l.rank}</div>
+        <div class="main">
+          <div class="where"><a href="${safeUrl(l.url)}" target="_blank" rel="noopener">${esc(l.where)}</a><span class="arr">${esc(l.arr)}e</span></div>
+          <p class="facts">${typeLabel(l)} · ${l.surface} m² · ${meuble} · ${esc(l.site)}${l.by ? ' (' + esc(l.by) + ')' : ''}</p>
+          <p class="why">${esc(l.why)}</p>
+          ${tags ? `<div class="tags">${tags}</div>` : ''}
+        </div>
+        <div class="side">
+          <div class="total">${eur(forTwo(l))}<small>pour deux${l.cc ? ', charges comprises' : ', hors charges'}</small></div>
+          <div class="split${sp.over ? ' over' : ''}">${sp.txt}</div>
+          <span class="dispo ${di.cls}">${di.txt}</span>
+          <select class="status" data-s="${s}" aria-label="Statut">${STATUS.map(([v,t]) => `<option value="${v}"${v === s ? ' selected' : ''}>${t}</option>`).join('')}</select>
+          ${w ? `<span class="who">${esc(w)}</span>` : ''}
+          <a class="open" href="${safeUrl(l.url)}" target="_blank" rel="noopener">Voir l'annonce</a>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  document.getElementById('filters').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    filter = b.dataset.f;
+    document.querySelectorAll('#filters button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    render();
+  });
+  document.getElementById('sort').addEventListener('change', e => { sortBy = e.target.value; render(); });
+  hide.addEventListener('change', render);
+  list.addEventListener('change', e => {
+    if (!e.target.classList.contains('status')) return;
+    const id = e.target.closest('.row').dataset.id;
+    const v = e.target.value;
+    if (v) status[id] = v; else delete status[id];
+    save(); render();
+    if (shared) shared(id, v);
+  });
+
+  let who = {}, shared = null;
+  counts(); render();
+
+  // Partage : données du jour et statuts via la base de la page
+  (async () => {
+    let db = null, user = null;
+    try { db = await claude.use('db'); user = await claude.use('user'); } catch (e) {}
+    if (!db) return;
+    const sync = document.getElementById('sync');
+    sync.textContent = 'Statuts partagés avec les personnes qui ont accès à la page.';
+    const me = user ? await user.id().catch(() => null) : null;
+    db.doc('veille/current').onSnapshot(snap => {
+      if (!snap.exists) return;
+      const d = snap.data();
+      if (d && Array.isArray(d.listings)) {
+        D = JSON.parse(JSON.stringify(d));
+        target = new Date((D.target || '2027-01-15') + 'T00:00:00');
+        head(); counts(); render();
+      }
+    }, () => {});
+    db.collection('status').onSnapshot(async q => {
+      const st = {}, by = {};
+      q.docs.forEach(x => { const v = x.data(); if (v && v.s) { st[x.id] = v.s; if (v.by) by[x.id] = v.by; } });
+      status = st; save();
+      const ids = [...new Set(Object.values(by))];
+      let ps = {};
+      try { if (user && ids.length) ps = await user.profiles(ids); } catch (e) {}
+      who = {};
+      Object.entries(by).forEach(([k, uid]) => { const n = (ps[uid] && ps[uid].name) || ''; who[k] = n ? 'par ' + n : ''; });
+      render();
+    }, () => {});
+    shared = async (id, v) => {
+      try {
+        const ref = db.doc('status/' + id);
+        if (v) await ref.set({ s: v, by: me, at: Date.now() }); else await ref.delete();
+      } catch (e) { sync.textContent = 'Statut non partagé (droits en lecture seule) : gardé dans ce navigateur.'; }
+    };
+  })();
+})();
+</script>
+</body>
+</html>
